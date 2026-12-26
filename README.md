@@ -12,13 +12,13 @@ A card that shows where the power of your home comes from right now and where it
 
 ## Installation
 
-Not on npm yet. In the user directory of Node-RED (usually `~/.node-red`):
+Not on npm yet. Pack it in a copy of this repository:
 
 ```bash
-npm install Zephalon/node-red-dashboard-2-energy-flow
+npm pack
 ```
 
-Then restart Node-RED. Without access to the command line, run `npm pack` in a copy of this repository and upload the `.tgz` file under *Manage palette → Install → Upload*, which needs no restart. The node is called *energy flow* and needs [@flowfuse/node-red-dashboard](https://dashboard.flowfuse.com).
+Then upload the `.tgz` file in Node-RED under *Manage palette → Install → Upload*. No restart needed. The node is called *energy flow* and needs [@flowfuse/node-red-dashboard](https://dashboard.flowfuse.com).
 
 ## Usage
 
