@@ -39,6 +39,9 @@
           <header><h4>{{ text.heating }}</h4><span>{{ heating.status }}</span></header>
           <b class="ef-main">{{ heating.power }} <small>W</small></b>
           <p v-if="heating.updated">{{ heating.updated }}</p>
+          <dl v-if="heating.share !== null">
+            <div><dt>{{ text.share }}</dt><dd>{{ number(heating.share) }} <small>%</small></dd></div>
+          </dl>
         </section>
       </div>
     </div>
@@ -98,10 +101,17 @@ export default {
     },
     hasBattery () { return typeof this.values.soc === 'number' || typeof this.values.battery === 'number' },
     heating () { // part of the consumption of the home, often reported less frequently than the rest
-      const { power, status, updated } = this.values.heating ?? {}
+      const { power, status, updated, home } = this.values.heating ?? {}
       const known = typeof power === 'number'
       if (!known && !status) return null
-      return { status, power: known ? number(power) : '–', updated: Date.parse(updated) ? text.updated(time(updated)) : '' }
+      // An older power compared with the consumption of right now would be wrong, so both can come from the same time
+      const total = typeof home === 'number' ? home : this.missing.house ? null : balance(this.values).use.house
+      return {
+        status,
+        power: known ? number(power) : '–',
+        share: known && total > 0 ? Math.min(100, Math.max(0, power / total * 100)) : null,
+        updated: Date.parse(updated) ? text.updated(time(updated)) : '',
+      }
     },
     updated () { return Date.parse(this.values?.updated) || this.received },
     problem () {

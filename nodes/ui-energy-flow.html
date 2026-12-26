@@ -77,7 +77,7 @@
     <dt>errors <span class="property-type">array</span></dt><dd>texts, shown as a warning</dd>
     <dt>temperature <span class="property-type">number</span></dt><dd>battery in °C</dd>
     <dt>cycles <span class="property-type">number</span></dt><dd>charging cycles</dd>
-    <dt>heating <span class="property-type">object</span></dt><dd>shown below the battery, for example <code>{"power": 798, "status": "Hot water", "updated": "…"}</code>. It is part of the consumption, not a band of its own</dd>
+    <dt>heating <span class="property-type">object</span></dt><dd>shown below the battery, for example <code>{"power": 798, "status": "Hot water", "updated": "…", "home": 1450}</code> with the consumption at the same time, for its share. It is part of the consumption, not a band of its own</dd>
     <dt>updated <span class="property-type">string</span></dt><dd>time of the readings (ISO 8601), the card warns once they are outdated</dd>
     <dt>sources <span class="property-type">object</span></dt><dd>origin per value, for example <code>{"solar": "Cloud", "grid": "Modbus"}</code></dd>
   </dl>
