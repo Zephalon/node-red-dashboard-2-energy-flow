@@ -43,7 +43,25 @@ export function segments (side, full) {
     [key, { start: index * (column + GAP), column, width: value / full * column, value }]))
 }
 
-/** Centre line and width of each link, in a box of 100 x 100 with the supply at the top */
+/** Height of the diagram, its width is 100. More than a full column is wide, so that even the widest ribbon can turn */
+export const HEIGHT = 32
+const THINNEST = 0.4
+const BEND = HEIGHT * 0.45
+
+/** Down, over and down again: two arcs and a line. The bend is never tighter than the ribbon, its edges stay smooth */
+function curve (x1, x2, width) {
+  const across = Math.abs(x2 - x1), side = Math.sign(x2 - x1)
+  if (across < 0.01) return `M${x1} 0V${HEIGHT}`
+  const radius = Math.max(BEND, width / 2 + 1)
+  // The line touches both arcs and runs through the middle of the box
+  const x = across / 2 - radius, y = HEIGHT / 2, square = x ** 2 + y ** 2
+  const line = Math.sqrt(square - radius ** 2)
+  const right = side * radius * (1 - (line * y - radius * x) / square), down = radius * (line * x + radius * y) / square
+  const arc = (sweep) => `A${radius} ${radius} 0 0 ${sweep} `
+  return `M${x1} 0${arc(side > 0 ? 0 : 1)}${x1 + right} ${down}L${x2 - right} ${HEIGHT - down}${arc(side > 0 ? 1 : 0)}${x2} ${HEIGHT}`
+}
+
+/** Centre line and width of each link, in a box of 100 x HEIGHT with the supply at the top */
 export function ribbons (links, top, bottom) {
   const used = {}
   const centre = (segment, key, width) => {
@@ -54,7 +72,7 @@ export function ribbons (links, top, bottom) {
   return links.map(({ from, to, value }) => {
     const width = value / top[from].value * top[from].width
     const x1 = centre(top[from], from, width), x2 = centre(bottom[to], to, width)
-    return { from, to, width, path: `M${x1} 0C${x1} 50 ${x2} 50 ${x2} 100` }
+    return { from, to, width: Math.max(THINNEST, width), path: curve(x1, x2, width) }
   })
 }
 

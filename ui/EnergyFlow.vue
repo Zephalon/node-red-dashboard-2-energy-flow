@@ -8,13 +8,13 @@
         <FlowLegend :title="text.from" :entries="flow.supply" :missing="missing" />
         <div class="ef-diagram" aria-hidden="true">
           <FlowBar :segments="top" />
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          <svg :viewBox="`0 0 100 ${HEIGHT}`">
             <defs>
-              <linearGradient v-for="{ from, to } in shapes" :id="`${id}-${from}-${to}`" :key="from + to" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
+              <linearGradient v-for="{ from, to } in shapes" :id="`${id}-${from}-${to}`" :key="from + to" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" :y2="HEIGHT">
                 <stop offset="0" :class="`ef-${from}`" /><stop offset="1" :class="`ef-${to}`" />
               </linearGradient>
             </defs>
-            <path v-for="{ from, to, path, width } in shapes" :key="from + to" :d="path" :stroke="`url(#${id}-${from}-${to})`" :style="{ strokeWidth: `max(1.5px, ${width}cqi)` }" />
+            <path v-for="{ from, to, path, width } in shapes" :key="from + to" :d="path" :stroke="`url(#${id}-${from}-${to})`" :stroke-width="width" />
           </svg>
           <FlowBar :segments="bottom" />
         </div>
@@ -42,7 +42,7 @@
 <script>
 import { h } from 'vue'
 
-import { balance, fullPower, hoursLeft, ribbons, segments } from './flow.mjs'
+import { balance, fullPower, HEIGHT, hoursLeft, ribbons, segments } from './flow.mjs'
 import text, { locale } from './texts.js'
 
 const POWERS = ['solar', 'battery', 'grid']
@@ -122,7 +122,7 @@ export default {
   },
   created () {
     this.LOW = LOW
-    Object.assign(this, { text, number })
+    Object.assign(this, { text, number, HEIGHT })
     this.$dataTracker(this.id, this.receive, this.receive)
   },
   mounted () {
@@ -195,12 +195,12 @@ export default {
 .energy-flow .ef-legend dt::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
 .energy-flow .ef-legend .idle { opacity: 0.5; }
 
-.energy-flow .ef-diagram { container-type: inline-size; margin: 10px 0; }
+.energy-flow .ef-diagram { margin: 10px 0; }
 .energy-flow .ef-bar { position: relative; height: 8px; }
 .energy-flow .ef-bar div { position: absolute; inset-block: 0; border-radius: 2px; background: color-mix(in srgb, currentColor 8%, transparent); }
 .energy-flow .ef-bar i { display: block; height: 100%; border-radius: 2px; background: var(--c); }
-.energy-flow svg { display: block; width: 100%; height: 104px; opacity: 0.4; }
-.energy-flow path { fill: none; vector-effect: non-scaling-stroke; }
+.energy-flow svg { display: block; width: 100%; opacity: 0.4; }
+.energy-flow path { fill: none; }
 .energy-flow stop { stop-color: var(--c); }
 
 .energy-flow header { display: flex; justify-content: space-between; gap: 12px; }

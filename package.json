@@ -1,6 +1,6 @@
 {
   "name": "node-red-dashboard-2-energy-flow",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Energy flow card for Node-RED Dashboard 2: where the power of your home comes from and where it goes",
   "keywords": ["node-red", "node-red-dashboard-2", "energy", "solar", "battery", "sankey"],

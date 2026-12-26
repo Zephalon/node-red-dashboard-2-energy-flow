@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { balance, fullPower, hoursLeft, ribbons, segments } from '../ui/flow.mjs'
+import { balance, fullPower, HEIGHT, hoursLeft, ribbons, segments } from '../ui/flow.mjs'
 
 const link = (flow, from, to) => flow.links.find(entry => entry.from === from && entry.to === to)?.value ?? 0
 
@@ -60,6 +60,26 @@ test('ribbons stay inside the columns they connect', () => {
   assert.equal(shapes.length, 3)
   for (const { path } of shapes) assert.ok(path.match(/-?\d+(\.\d+)?/g).map(Number).every(value => value >= -1e-9 && value <= 100 + 1e-9))
   assert.ok(Math.abs(bottom.export.start + bottom.export.column - 100) < 1e-9)
+})
+
+test('ribbons leave and reach the bars straight, no bend is tighter than the ribbon', () => {
+  for (const readings of [{ grid: 1413 }, { grid: 5000 }, { battery: 60 }, { solar: 5000, battery: -1700, grid: -1500 }, { solar: 2500, battery: 2500, grid: 5000 }]) {
+    const flow = balance(readings), full = fullPower(flow, 5000)
+    for (const { path, width } of ribbons(flow.links, segments(flow.supply, full), segments(flow.use, full))) {
+      const numbers = path.match(/-?\d+(\.\d+)?(e-?\d+)?/g).map(Number)
+      assert.ok(numbers.every(Number.isFinite) && !path.includes('NaN'), path)
+      if (!path.includes('A')) { assert.match(path, new RegExp(`V${HEIGHT}$`)); continue }
+      const [x1, y1, radius, , , , , ax, ay, bx, by, , , , , , x2, y2] = numbers
+      assert.deepEqual([y1, y2], [0, HEIGHT])
+      assert.ok(radius > width / 2, `radius ${radius}, width ${width}`)
+      // The arc starts straight down if its centre is level with the bar, one radius to the side
+      const side = Math.sign(x2 - x1)
+      assert.ok(Math.abs(Math.hypot(ax - (x1 + side * radius), ay) - radius) < 1e-6)
+      // and passes into the line without a kink: line and radius are at right angles
+      assert.ok(Math.abs((bx - ax) * (ax - (x1 + side * radius)) + (by - ay) * ay) < 1e-6)
+      assert.ok(by >= ay - 1e-6)
+    }
+  }
 })
 
 test('time until full or empty', () => {
