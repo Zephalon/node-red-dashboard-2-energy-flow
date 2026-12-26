@@ -21,19 +21,26 @@
         <FlowLegend :title="text.to" :entries="flow.use" :missing="missing" />
       </section>
 
-      <section v-if="hasBattery">
-        <header><h4>{{ text.battery }}</h4><span>{{ values.status }}</span></header>
-        <template v-if="typeof values.soc === 'number'">
-          <b class="ef-soc">{{ number(values.soc) }} <small>%</small></b>
-          <div class="ef-level" :class="{ low: values.soc <= LOW }" role="meter" :aria-label="text.soc" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="values.soc">
-            <i :style="{ width: `${Math.min(100, Math.max(0, values.soc))}%` }"></i>
-          </div>
-        </template>
-        <p v-if="batteryHint">{{ batteryHint }}</p>
-        <dl v-if="facts.length">
-          <div v-for="[label, value, unit] in facts" :key="label"><dt>{{ label }}</dt><dd>{{ value }} <small>{{ unit }}</small></dd></div>
-        </dl>
-      </section>
+      <div v-if="hasBattery || heating" class="ef-side">
+        <section v-if="hasBattery">
+          <header><h4>{{ text.battery }}</h4><span>{{ values.status }}</span></header>
+          <template v-if="typeof values.soc === 'number'">
+            <b class="ef-main">{{ number(values.soc) }} <small>%</small></b>
+            <div class="ef-level" :class="{ low: values.soc <= LOW }" role="meter" :aria-label="text.soc" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="values.soc">
+              <i :style="{ width: `${Math.min(100, Math.max(0, values.soc))}%` }"></i>
+            </div>
+          </template>
+          <p v-if="batteryHint">{{ batteryHint }}</p>
+          <dl v-if="facts.length">
+            <div v-for="[label, value, unit] in facts" :key="label"><dt>{{ label }}</dt><dd>{{ value }} <small>{{ unit }}</small></dd></div>
+          </dl>
+        </section>
+        <section v-if="heating">
+          <header><h4>{{ text.heating }}</h4><span>{{ heating.status }}</span></header>
+          <b class="ef-main">{{ heating.power }} <small>W</small></b>
+          <p v-if="heating.updated">{{ heating.updated }}</p>
+        </section>
+      </div>
     </div>
     <footer v-if="values">{{ origin }}</footer>
   </div>
@@ -90,6 +97,12 @@ export default {
       return { solar, discharge: battery, charge: battery, import: grid, export: grid, house: solar || battery || grid }
     },
     hasBattery () { return typeof this.values.soc === 'number' || typeof this.values.battery === 'number' },
+    heating () { // part of the consumption of the home, often reported less frequently than the rest
+      const { power, status, updated } = this.values.heating ?? {}
+      const known = typeof power === 'number'
+      if (!known && !status) return null
+      return { status, power: known ? number(power) : '–', updated: Date.parse(updated) ? text.updated(time(updated)) : '' }
+    },
     updated () { return Date.parse(this.values?.updated) || this.received },
     problem () {
       if (!this.online) return text.offline
@@ -184,6 +197,7 @@ export default {
 .energy-flow .ef-panels { display: grid; gap: 24px 40px; transition: opacity 0.3s; }
 .energy-flow.dimmed .ef-panels { opacity: 0.45; }
 @container (min-width: 560px) { .energy-flow .ef-panels { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); } }
+.energy-flow .ef-side { display: grid; align-content: start; gap: 24px; min-width: 0; }
 .energy-flow section { min-width: 0; }
 .energy-flow :is(h4, p, dl, dd) { margin: 0; }
 .energy-flow :is(h4, dt, p, footer, header span) { font-size: 0.8rem; font-weight: 400; line-height: 1.5; color: var(--quiet); }
@@ -204,8 +218,8 @@ export default {
 .energy-flow stop { stop-color: var(--c); }
 
 .energy-flow header { display: flex; justify-content: space-between; gap: 12px; }
-.energy-flow .ef-soc { display: block; margin-top: 2px; font-size: 2.3rem; font-weight: 650; line-height: 1.15; }
-.energy-flow .ef-soc small { font-size: 0.55em; }
+.energy-flow .ef-main { display: block; margin-top: 2px; font-size: 2.3rem; font-weight: 650; line-height: 1.15; }
+.energy-flow .ef-main small { font-size: 0.55em; }
 .energy-flow .ef-level { height: 12px; margin: 10px 0 8px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, currentColor 10%, transparent); }
 .energy-flow .ef-level i { display: block; height: 100%; border-radius: 6px; background: var(--battery); transition: width 0.7s; }
 .energy-flow .ef-level.low i { min-width: 12px; background: var(--alert); }

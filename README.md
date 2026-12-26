@@ -33,6 +33,7 @@ Send an object as `msg.payload`. Everything is optional.
   "status": "Connected",
   "temperature": 24,
   "cycles": 188,
+  "heating": { "power": 798, "status": "Hot water", "updated": "2026-06-01T11:52:00Z" },
   "errors": [],
   "updated": "2026-06-01T12:00:00Z",
   "sources": { "solar": "Cloud", "battery": "Modbus", "grid": "Modbus" }
@@ -47,6 +48,7 @@ Send an object as `msg.payload`. Everything is optional.
 | `soc` | State of charge in % |
 | `status`, `errors` | Text next to the battery, list of warnings |
 | `temperature`, `cycles` | °C and number of charging cycles |
+| `heating` | Optional block below the battery: `power` in W, `status` as text and `updated`, if it is older than the rest. Part of the consumption of the home, so it is not a band of its own |
 | `updated` | Time of the readings (ISO 8601), default: arrival of the message |
 | `sources` | Origin per value |
 
