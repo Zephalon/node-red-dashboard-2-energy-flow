@@ -1,0 +1,34 @@
+{
+  "name": "node-red-dashboard-2-energy-flow",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Energy flow card for Node-RED Dashboard 2: where the power of your home comes from and where it goes",
+  "keywords": ["node-red", "node-red-dashboard-2", "energy", "solar", "battery", "sankey"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/Zephalon/node-red-dashboard-2-energy-flow.git" },
+  "homepage": "https://github.com/Zephalon/node-red-dashboard-2-energy-flow#readme",
+  "bugs": "https://github.com/Zephalon/node-red-dashboard-2-energy-flow/issues",
+  "files": ["nodes", "resources", "examples"],
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.9",
+    "vite": "^8.3.4",
+    "vite-plugin-css-injected-by-js": "^3.3.0",
+    "vue": "^3.3.8"
+  },
+  "engines": { "node": ">=18" },
+  "node-red": {
+    "version": ">=3.0.0",
+    "nodes": { "ui-energy-flow": "nodes/ui-energy-flow.js" }
+  },
+  "node-red-dashboard-2": {
+    "version": "1.0.0",
+    "widgets": {
+      "ui-energy-flow": { "output": "ui-energy-flow.umd.js", "component": "UIEnergyFlow" }
+    }
+  }
+}

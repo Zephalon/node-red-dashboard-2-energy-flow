@@ -1,0 +1,89 @@
+# Energy flow for Node-RED Dashboard 2
+
+A card that shows where the power of your home comes from right now and where it goes: solar, battery and grid at the top, home, battery and grid at the bottom. The bands between them are as wide as the power they stand for.
+
+![Card with solar feeding the home, the battery and the grid](docs/card.png)
+
+- Works with any inverter, meter or battery that gets its readings into Node-RED
+- Calculates the consumption of the home, self-sufficiency and the time until the battery is full or empty
+- Warns when readings are outdated, shows error messages of the battery
+- Names the origin of each value, if you mix sources such as Modbus and a cloud
+- From phone to wall display, light and dark themes, English and German (language of the browser)
+
+## Installation
+
+Not on npm yet. In the user directory of Node-RED (usually `~/.node-red`):
+
+```bash
+npm install Zephalon/node-red-dashboard-2-energy-flow
+```
+
+Then restart Node-RED. Without access to the command line, run `npm pack` in a copy of this repository and upload the `.tgz` file under *Manage palette → Install → Upload*, which needs no restart. The node is called *energy flow* and needs [@flowfuse/node-red-dashboard](https://dashboard.flowfuse.com).
+
+## Usage
+
+Send an object as `msg.payload`. Everything is optional.
+
+```json
+{
+  "solar": 5200,
+  "battery": -2480,
+  "grid": -1500,
+  "soc": 64,
+  "status": "Connected",
+  "temperature": 24,
+  "cycles": 188,
+  "errors": [],
+  "updated": "2026-06-01T12:00:00Z",
+  "sources": { "solar": "Cloud", "battery": "Modbus", "grid": "Modbus" }
+}
+```
+
+| Property | Meaning |
+| --- | --- |
+| `solar` | Production in W |
+| `battery` | W, positive = discharging, negative = charging |
+| `grid` | W, positive = import, negative = export |
+| `soc` | State of charge in % |
+| `status`, `errors` | Text next to the battery, list of warnings |
+| `temperature`, `cycles` | °C and number of charging cycles |
+| `updated` | Time of the readings (ISO 8601), default: arrival of the message |
+| `sources` | Origin per value |
+
+The home consumes `solar + battery + grid`. Send all three from the same moment, otherwise the consumption is off. Use `null` for a power that is temporarily unknown: the card then shows no consumption instead of a wrong one.
+
+Try it with *Import → Examples → node-red-dashboard-2-energy-flow*.
+
+### Settings
+
+| Setting | Meaning |
+| --- | --- |
+| Battery | Usable capacity in kWh, needed for the time until full or empty |
+| Full width | Power that fills a whole column, 5000 W by default. More power widens the scale |
+| Outdated | Minutes without new readings until the card warns |
+
+### Colours
+
+In a *ui-template* of the type "CSS (all pages)":
+
+```css
+.energy-flow { --ef-solar: #f2a600; --ef-battery: #257de0; --ef-grid: #00b894; --ef-house: #6a4ce2; --ef-alert: #dc3c3d; }
+```
+
+## How the bands are split
+
+Meters only know totals. The card assumes the usual order: solar feeds the home first, then the battery, then the grid. The battery feeds the home before the grid.
+
+## Development
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+`ui/flow.mjs` holds the calculation, `ui/EnergyFlow.vue` the card. The result in `resources/` is part of the repository, so an installation needs no build.
+
+## License
+
+[MIT](LICENSE)

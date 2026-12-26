@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { balance, fullPower, hoursLeft, ribbons, segments } from '../ui/flow.mjs'
+
+const link = (flow, from, to) => flow.links.find(entry => entry.from === from && entry.to === to)?.value ?? 0
+
+test('sunny: solar feeds the house, charges the battery and exports the rest', () => {
+  const flow = balance({ solar: 5000, battery: -2000, grid: -1800 })
+  assert.equal(flow.use.house, 1200)
+  assert.deepEqual([link(flow, 'solar', 'house'), link(flow, 'solar', 'charge'), link(flow, 'solar', 'export')], [1200, 2000, 1800])
+  assert.equal(flow.selfSufficiency, 1)
+})
+
+test('evening: battery and grid share the house', () => {
+  const flow = balance({ solar: 0, battery: 1500, grid: 500 })
+  assert.deepEqual([flow.use.house, link(flow, 'discharge', 'house'), link(flow, 'import', 'house')], [2000, 1500, 500])
+  assert.equal(flow.selfSufficiency, 0.75)
+})
+
+test('night: everything from the grid', () => {
+  const flow = balance({ solar: 0, battery: 0, grid: 600 })
+  assert.equal(flow.links.length, 1)
+  assert.equal(flow.selfSufficiency, 0)
+})
+
+test('charging from the grid is not counted as consumption', () => {
+  const flow = balance({ solar: 0, battery: -1000, grid: 1400 })
+  assert.deepEqual([flow.use.house, link(flow, 'import', 'house'), link(flow, 'import', 'charge')], [400, 400, 1000])
+})
+
+test('readings of different moments never give a negative consumption', () => {
+  const flow = balance({ solar: 500, battery: -400, grid: -300 })
+  assert.equal(flow.use.house, 0)
+  assert.equal(flow.selfSufficiency, null)
+  assert.ok(flow.links.every(({ value }) => value > 0))
+})
+
+test('missing readings count as zero', () => {
+  assert.deepEqual(balance({}).links, [])
+  assert.equal(segments(balance({}).use, 5000).house.width, 0)
+  assert.equal(balance({ grid: 300 }).use.house, 300)
+})
+
+test('widths show the power, both sides on one scale', () => {
+  const flow = balance({ solar: 3000, battery: 500, grid: 200 })
+  const full = fullPower(flow, 5000)
+  const top = segments(flow.supply, full), bottom = segments(flow.use, full)
+  assert.equal(full, 5000)
+  assert.equal((top.solar.width / top.discharge.width).toFixed(6), '6.000000')
+  assert.equal(bottom.house.width.toFixed(6), (top.solar.width + top.discharge.width + top.import.width).toFixed(6))
+  assert.equal(fullPower(balance({ grid: 8000 }), 5000), 8000)
+})
+
+test('ribbons stay inside the columns they connect', () => {
+  const flow = balance({ solar: 6000, battery: -2000, grid: -1500 })
+  const full = fullPower(flow, 5000)
+  const top = segments(flow.supply, full), bottom = segments(flow.use, full)
+  const shapes = ribbons(flow.links, top, bottom)
+  assert.equal(shapes.length, 3)
+  for (const { path } of shapes) assert.ok(path.match(/-?\d+(\.\d+)?/g).map(Number).every(value => value >= -1e-9 && value <= 100 + 1e-9))
+  assert.ok(Math.abs(bottom.export.start + bottom.export.column - 100) < 1e-9)
+})
+
+test('time until full or empty', () => {
+  assert.equal(hoursLeft(-3500, 50, 7), 1)
+  assert.equal(hoursLeft(1400, 20, 7).toFixed(6), '1.000000')
+  assert.equal(hoursLeft(50, 50, 7), null)
+  assert.equal(hoursLeft(1000, 50, undefined), null)
+  assert.equal(hoursLeft(-1000, 100, 7), null)
+})

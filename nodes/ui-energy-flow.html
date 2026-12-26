@@ -1,0 +1,84 @@
+<script type="text/javascript">
+  RED.nodes.registerType('ui-energy-flow', {
+    category: RED._('@flowfuse/node-red-dashboard/ui-base:ui-base.label.category'),
+    color: RED._('@flowfuse/node-red-dashboard/ui-base:ui-base.colors.light'),
+    defaults: {
+      name: { value: '' },
+      group: { type: 'ui-group', required: true },
+      order: { value: 0 },
+      width: {
+        value: 0,
+        validate: function (value) {
+          const group = RED.nodes.node($('#node-input-group').val() || this.group)
+          const valid = !group || +(value || 0) <= +group.width
+          $('#node-input-size').toggleClass('input-error', !valid)
+          return valid
+        },
+      },
+      height: { value: 0 },
+      capacity: { value: '', validate: (value) => value === '' || +value > 0 },
+      fullPower: { value: 5000, validate: (value) => +value > 0 },
+      maxAge: { value: 5, validate: (value) => +value > 0 },
+    },
+    inputs: 1,
+    outputs: 0,
+    icon: 'font-awesome/fa-bolt',
+    paletteLabel: 'energy flow',
+    label: function () { return this.name || 'energy flow' },
+    labelStyle: function () { return this.name ? 'node_label_italic' : '' },
+    oneditprepare: function () {
+      // Dashboard 2 renamed the sizer
+      $('#node-input-size')[$.fn.ffElementSizer ? 'ffElementSizer' : 'elementSizer']({
+        width: '#node-input-width', height: '#node-input-height', group: '#node-input-group',
+      })
+    },
+  })
+</script>
+
+<script type="text/html" data-template-name="ui-energy-flow">
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+    <input type="text" id="node-input-name">
+  </div>
+  <div class="form-row">
+    <label for="node-input-group"><i class="fa fa-table"></i> Group</label>
+    <input type="text" id="node-input-group">
+  </div>
+  <div class="form-row">
+    <label><i class="fa fa-object-group"></i> Size</label>
+    <input type="hidden" id="node-input-width">
+    <input type="hidden" id="node-input-height">
+    <button class="editor-button" id="node-input-size"></button>
+  </div>
+  <div class="form-row">
+    <label for="node-input-capacity"><i class="fa fa-battery-full"></i> Battery</label>
+    <input type="number" id="node-input-capacity" min="0" step="0.1" style="width: 100px"> kWh usable
+  </div>
+  <div class="form-row">
+    <label for="node-input-fullPower"><i class="fa fa-arrows-h"></i> Full width</label>
+    <input type="number" id="node-input-fullPower" min="1" step="500" style="width: 100px"> W, more power widens the scale
+  </div>
+  <div class="form-row">
+    <label for="node-input-maxAge"><i class="fa fa-clock-o"></i> Outdated</label>
+    <input type="number" id="node-input-maxAge" min="1" style="width: 100px"> minutes after the last reading
+  </div>
+</script>
+
+<script type="text/html" data-help-name="ui-energy-flow">
+  <p>Shows where the power of your home comes from and where it goes, with the state of the battery.</p>
+  <h3>Input</h3>
+  <p><code>msg.payload</code> is an object. Everything is optional, power is in W. <code>null</code> marks a power that is not available right now, the card then shows no consumption instead of a wrong one.</p>
+  <dl class="message-properties">
+    <dt>solar <span class="property-type">number</span></dt><dd>production</dd>
+    <dt>battery <span class="property-type">number</span></dt><dd>positive: discharging, negative: charging</dd>
+    <dt>grid <span class="property-type">number</span></dt><dd>positive: import, negative: export</dd>
+    <dt>soc <span class="property-type">number</span></dt><dd>state of charge in %</dd>
+    <dt>status <span class="property-type">string</span></dt><dd>shown next to the battery</dd>
+    <dt>errors <span class="property-type">array</span></dt><dd>texts, shown as a warning</dd>
+    <dt>temperature <span class="property-type">number</span></dt><dd>battery in °C</dd>
+    <dt>cycles <span class="property-type">number</span></dt><dd>charging cycles</dd>
+    <dt>updated <span class="property-type">string</span></dt><dd>time of the readings (ISO 8601), the card warns once they are outdated</dd>
+    <dt>sources <span class="property-type">object</span></dt><dd>origin per value, for example <code>{"solar": "Cloud", "grid": "Modbus"}</code></dd>
+  </dl>
+  <p>The consumption of the house is the sum of <code>solar</code>, <code>battery</code> and <code>grid</code>.</p>
+</script>

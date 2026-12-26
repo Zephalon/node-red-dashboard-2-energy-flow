@@ -1,0 +1,176 @@
+[
+  {
+    "id": "ef0000000000a000",
+    "type": "tab",
+    "label": "Energy flow example"
+  },
+  {
+    "id": "ef0000000000a010",
+    "type": "inject",
+    "z": "ef0000000000a000",
+    "name": "Sunny",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 1,
+    "topic": "",
+    "payload": "{\"solar\": 5200, \"battery\": -2480, \"grid\": -1500, \"soc\": 64}",
+    "payloadType": "json",
+    "x": 190,
+    "y": 80,
+    "wires": [
+      [
+        "ef0000000000a001"
+      ]
+    ]
+  },
+  {
+    "id": "ef0000000000a011",
+    "type": "inject",
+    "z": "ef0000000000a000",
+    "name": "Evening",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 1,
+    "topic": "",
+    "payload": "{\"solar\": 310, \"battery\": 1240, \"grid\": 35, \"soc\": 48}",
+    "payloadType": "json",
+    "x": 190,
+    "y": 140,
+    "wires": [
+      [
+        "ef0000000000a001"
+      ]
+    ]
+  },
+  {
+    "id": "ef0000000000a012",
+    "type": "inject",
+    "z": "ef0000000000a000",
+    "name": "Night",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 1,
+    "topic": "",
+    "payload": "{\"solar\": 0, \"battery\": 0, \"grid\": 516, \"soc\": 5}",
+    "payloadType": "json",
+    "x": 190,
+    "y": 200,
+    "wires": [
+      [
+        "ef0000000000a001"
+      ]
+    ]
+  },
+  {
+    "id": "ef0000000000a001",
+    "type": "ui-energy-flow",
+    "z": "ef0000000000a000",
+    "name": "",
+    "group": "ef0000000000a002",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "capacity": "7",
+    "fullPower": 5000,
+    "maxAge": 5,
+    "x": 510,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "ef0000000000a002",
+    "type": "ui-group",
+    "name": "Energy now",
+    "page": "ef0000000000a003",
+    "width": 12,
+    "height": 1,
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": true,
+    "disabled": false,
+    "groupType": "default"
+  },
+  {
+    "id": "ef0000000000a003",
+    "type": "ui-page",
+    "name": "Energy",
+    "ui": "ef0000000000a004",
+    "path": "/energy",
+    "icon": "flash",
+    "layout": "grid",
+    "theme": "ef0000000000a005",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": 0,
+        "cols": 6
+      },
+      {
+        "name": "Tablet",
+        "px": 600,
+        "cols": 12
+      },
+      {
+        "name": "Desktop",
+        "px": 1000,
+        "cols": 18
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": true,
+    "disabled": false
+  },
+  {
+    "id": "ef0000000000a004",
+    "type": "ui-base",
+    "name": "Dashboard",
+    "path": "/dashboard",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ef0000000000a005",
+    "type": "ui-theme",
+    "name": "Default",
+    "colors": {
+      "surface": "#ffffff",
+      "primary": "#0094ce",
+      "bgPage": "#eeeeee",
+      "groupBg": "#ffffff",
+      "groupOutline": "#cccccc"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "4px",
+      "widgetGap": "12px"
+    }
+  }
+]
