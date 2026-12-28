@@ -2,7 +2,7 @@
 
 A card that shows where the power of your home comes from right now and where it goes: solar, battery and grid at the top, home, battery and grid at the bottom. The bands between them are as wide as the power they stand for.
 
-![Card with solar feeding the home, the battery and the grid](docs/card.png)
+![Card with solar feeding the home, the battery and the grid](https://raw.githubusercontent.com/Zephalon/node-red-dashboard-2-energy-flow/main/docs/card.png)
 
 - Works with any inverter, meter or battery that gets its readings into Node-RED
 - Calculates the consumption of the home, self-sufficiency and the time until the battery is full or empty
@@ -13,13 +13,13 @@ A card that shows where the power of your home comes from right now and where it
 
 ## Installation
 
-Not on npm yet. Pack it in a copy of this repository:
+In Node-RED, open *Manage palette → Install*, search for `@zephalon/node-red-dashboard-2-energy-flow` and install it. Or in your Node-RED user directory (usually `~/.node-red`):
 
 ```bash
-npm pack
+npm install @zephalon/node-red-dashboard-2-energy-flow
 ```
 
-Then upload the `.tgz` file in Node-RED under *Manage palette → Install → Upload*. No restart needed. The node is called *energy flow* and needs [@flowfuse/node-red-dashboard](https://dashboard.flowfuse.com).
+The node is called *energy flow* and needs [@flowfuse/node-red-dashboard](https://dashboard.flowfuse.com). After an update, restart Node-RED, otherwise the old version keeps running.
 
 ## Usage
 
@@ -55,7 +55,7 @@ Send an object as `msg.payload`. Everything is optional.
 
 The home consumes `solar + battery + grid`. Send all three from the same moment, otherwise the consumption is off. Use `null` for a power that is temporarily unknown: the card then shows no consumption instead of a wrong one.
 
-Try it with *Import → Examples → node-red-dashboard-2-energy-flow*.
+Try it with *Import → Examples → @zephalon/node-red-dashboard-2-energy-flow*.
 
 ### Settings
 
@@ -86,7 +86,7 @@ npm test
 npm run build
 ```
 
-`ui/flow.mjs` holds the calculation, `ui/EnergyFlow.vue` the card. The result in `resources/` is part of the repository, so an installation needs no build.
+`ui/flow.mjs` holds the calculation, `ui/EnergyFlow.vue` the card. The result in `resources/` is part of the repository, so an installation needs no build. To try a local version, run `npm pack` and upload the `.tgz` under *Manage palette → Install*.
 
 ## License
 
