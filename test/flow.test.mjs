@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { balance, fullPower, HEIGHT, hoursLeft, ribbons, segments } from '../ui/flow.mjs'
+import { balance, fullPower, HEIGHT, hoursLeft, ribbons, segments, visible } from '../ui/flow.mjs'
 
 const link = (flow, from, to) => flow.links.find(entry => entry.from === from && entry.to === to)?.value ?? 0
 
@@ -50,6 +50,14 @@ test('widths show the power, both sides on one scale', () => {
   assert.equal((top.solar.width / top.discharge.width).toFixed(6), '6.000000')
   assert.equal(bottom.house.width.toFixed(6), (top.solar.width + top.discharge.width + top.import.width).toFixed(6))
   assert.equal(fullPower(balance({ grid: 8000 }), 5000), 8000)
+})
+
+test('flows below the minimum are not drawn, bars and ribbons still match', () => {
+  const flow = visible(balance({ solar: 1040, battery: -60, grid: 99 }), 100)
+  assert.deepEqual(flow.links, [{ from: 'solar', to: 'house', value: 1040 }])
+  assert.deepEqual([flow.supply, flow.use], [{ solar: 1040, discharge: 0, import: 0 }, { house: 1040, charge: 0, export: 0 }])
+  assert.equal(visible(balance({ grid: 100 }), 100).links.length, 1)
+  assert.equal(visible(balance({ grid: 5 }), 0).links.length, 1)
 })
 
 test('ribbons stay inside the columns they connect', () => {

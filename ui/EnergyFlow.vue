@@ -1,9 +1,9 @@
 <template>
-  <div class="energy-flow" :class="{ dimmed: problem }">
+  <div class="energy-flow" :class="{ dimmed: problem, waiting }" :aria-busy="waiting">
     <p v-if="problem" class="ef-alert" role="status">{{ problem }}</p>
-    <p v-for="error in values?.errors ?? []" :key="error" class="ef-alert" role="alert">{{ error }}</p>
+    <p v-for="error in values.errors ?? []" :key="error" class="ef-alert" role="alert">{{ error }}</p>
 
-    <div v-if="values" class="ef-panels">
+    <div class="ef-panels">
       <section :aria-label="`${text.from} / ${text.to}`">
         <FlowLegend :title="text.from" :entries="flow.supply" :missing="missing" />
         <div class="ef-diagram" aria-hidden="true">
@@ -24,45 +24,45 @@
       <div v-if="hasBattery || heating" class="ef-side">
         <section v-if="hasBattery">
           <header><h4>{{ text.battery }}</h4><span>{{ values.status }}</span></header>
-          <template v-if="typeof values.soc === 'number'">
-            <b class="ef-main">{{ number(values.soc) }} <small>%</small></b>
+          <template v-if="waiting || typeof values.soc === 'number'">
+            <b class="ef-main">{{ amount(values.soc) }} <small>%</small></b>
             <div class="ef-level" :class="{ low: values.soc <= LOW }" role="meter" :aria-label="text.soc" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="values.soc">
-              <i :style="{ width: `${Math.min(100, Math.max(0, values.soc))}%` }"></i>
+              <i :style="{ width: `${Math.min(100, Math.max(0, values.soc ?? 0))}%` }"></i>
             </div>
           </template>
-          <p v-if="batteryHint">{{ batteryHint }}</p>
-          <dl v-if="facts.length">
-            <div v-for="[label, value, unit] in facts" :key="label"><dt>{{ label }}</dt><dd>{{ value }} <small>{{ unit }}</small></dd></div>
+          <p>{{ batteryHint }}</p>
+          <dl>
+            <div v-for="[label, value, unit] in facts" :key="label"><dt>{{ label }}</dt><dd>{{ amount(value) }} <small>{{ unit }}</small></dd></div>
           </dl>
         </section>
         <section v-if="heating">
           <header><h4>{{ text.heating }}</h4><span>{{ heating.status }}</span></header>
-          <b class="ef-main">{{ heating.power }} <small>W</small></b>
-          <p v-if="heating.updated">{{ heating.updated }}</p>
-          <dl v-if="heating.share !== null">
-            <div><dt>{{ text.share }}</dt><dd>{{ number(heating.share) }} <small>%</small></dd></div>
-          </dl>
+          <b class="ef-main">{{ amount(heating.power) }} <small>W</small></b>
+          <p>{{ heating.updated }}</p>
         </section>
       </div>
     </div>
-    <footer v-if="values">{{ origin }}</footer>
+    <footer>{{ origin }}</footer>
   </div>
 </template>
 
 <script>
 import { h } from 'vue'
 
-import { balance, fullPower, HEIGHT, hoursLeft, ribbons, segments } from './flow.mjs'
+import { balance, fullPower, HEIGHT, hoursLeft, ribbons, segments, visible } from './flow.mjs'
 import text, { locale } from './texts.js'
 
 const POWERS = ['solar', 'battery', 'grid']
+const UNKNOWN = Object.fromEntries(POWERS.map(key => [key, null])) // until the first readings arrive
 const MORPH = 700 // ms from the old to the new readings
 const LOW = 10 // %
 const IDLE = 20 // W, batteries never read exactly 0
 const FULL_POWER = 5000 // W
+const MIN_FLOW = 100 // W, less is not drawn
 const ROUND = 10 * 60000 // ms, the time until full or empty is only an estimate
 
 const number = (value, digits = 0) => value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+const amount = (value) => typeof value === 'number' ? number(value) : '–'
 const time = (value) => new Date(value).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
 
 const FlowBar = ({ segments }) => h('div', { class: 'ef-bar' }, Object.entries(segments).map(([key, { start, column, width }]) =>
@@ -88,38 +88,33 @@ export default {
     props: { type: Object, default: () => ({}) },
     state: { type: Object, default: () => ({}) },
   },
-  data: () => ({ values: null, received: 0, shown: {}, now: Date.now(), online: true }),
+  data: () => ({ values: UNKNOWN, received: 0, shown: {}, now: Date.now(), online: true }),
   computed: {
+    waiting () { return !this.received }, // every part is there already, only without its values
     flow () { return balance(this.shown) },
     full () { return fullPower(this.flow, Number(this.props.fullPower) || FULL_POWER) },
-    top () { return segments(this.flow.supply, this.full) },
-    bottom () { return segments({ ...this.flow.use, ...(this.missing.house && { house: 0 }) }, this.full) },
-    shapes () { return this.missing.house ? [] : ribbons(this.flow.links, this.top, this.bottom) },
+    diagram () { return visible(this.flow, Number(this.props.minFlow ?? MIN_FLOW)) },
+    top () { return segments(this.diagram.supply, this.full) },
+    bottom () { return segments({ ...this.diagram.use, ...(this.missing.house && { house: 0 }) }, this.full) },
+    shapes () { return this.missing.house ? [] : ribbons(this.diagram.links, this.top, this.bottom) },
     missing () { // null: the value exists, but is not available right now
       const [solar, battery, grid] = POWERS.map(key => this.values[key] === null)
       return { solar, discharge: battery, charge: battery, import: grid, export: grid, house: solar || battery || grid }
     },
-    hasBattery () { return typeof this.values.soc === 'number' || typeof this.values.battery === 'number' },
+    hasBattery () { return this.waiting || typeof this.values.soc === 'number' || typeof this.values.battery === 'number' },
     heating () { // part of the consumption of the home, often reported less frequently than the rest
-      const { power, status, updated, home } = this.values.heating ?? {}
-      const known = typeof power === 'number'
-      if (!known && !status) return null
-      // An older power compared with the consumption of right now would be wrong, so both can come from the same time
-      const total = typeof home === 'number' ? home : this.missing.house ? null : balance(this.values).use.house
-      return {
-        status,
-        power: known ? number(power) : '–',
-        share: known && total > 0 ? Math.min(100, Math.max(0, power / total * 100)) : null,
-        updated: Date.parse(updated) ? text.updated(time(updated)) : '',
-      }
+      const { power, status, updated } = this.values.heating ?? {}
+      if (!this.waiting && typeof power !== 'number' && !status) return null
+      return { status, power, updated: Date.parse(updated) ? text.updated(time(updated)) : '' }
     },
-    updated () { return Date.parse(this.values?.updated) || this.received },
+    updated () { return Date.parse(this.values.updated) || this.received },
     problem () {
       if (!this.online) return text.offline
-      if (!this.values) return text.waiting
+      if (this.waiting) return ''
       return this.now - this.updated > (Number(this.props.maxAge) || 5) * 60000 ? text.outdated(time(this.updated)) : ''
     },
     batteryHint () {
+      if (this.waiting) return ''
       const { battery, soc, status } = this.values
       if (Math.abs(battery ?? 0) < IDLE) return status ? '' : text.idle
       const charging = battery < 0
@@ -132,12 +127,13 @@ export default {
       const { temperature, cycles } = this.values
       const share = this.missing.house ? null : balance(this.values).selfSufficiency
       return [
-        share !== null && [text.selfSufficiency, number(share * 100), '%'],
-        typeof temperature === 'number' && [text.temperature, number(temperature), '°C'],
-        typeof cycles === 'number' && [text.cycles, number(cycles), ''],
-      ].filter(Boolean)
+        [text.selfSufficiency, share === null ? null : share * 100, '%'],
+        [text.temperature, temperature, '°C'],
+        [text.cycles, cycles, ''],
+      ].filter(([label, value]) => this.waiting || label === text.selfSufficiency || typeof value === 'number')
     },
     origin () {
+      if (this.waiting) return text.waiting
       const names = {}
       for (const [key, source] of Object.entries(this.values.sources ?? {})) (names[source] ??= []).push(text[key] ?? key)
       return [text.updated(time(this.updated)), ...Object.entries(names).map(([source, keys]) => `${source}: ${keys.join(', ')}`)].join(' · ')
@@ -145,7 +141,7 @@ export default {
   },
   created () {
     this.LOW = LOW
-    Object.assign(this, { text, number, HEIGHT })
+    Object.assign(this, { text, amount, HEIGHT })
     this.$dataTracker(this.id, this.receive, this.receive)
   },
   mounted () {
@@ -207,6 +203,10 @@ export default {
 .energy-flow .ef-panels { display: grid; gap: 24px 40px; transition: opacity 0.3s; }
 .energy-flow.dimmed .ef-panels { opacity: 0.45; }
 @container (min-width: 560px) { .energy-flow .ef-panels { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); } }
+/* Placeholders breathe until the first readings arrive */
+.energy-flow.waiting .ef-panels { animation: ef-wait 1.6s ease-in-out infinite alternate; }
+@keyframes ef-wait { from { opacity: 0.75; } to { opacity: 0.4; } }
+.energy-flow .ef-side p { min-height: 1.5em; } /* an empty line keeps its place */
 .energy-flow .ef-side { display: grid; align-content: start; gap: 24px; min-width: 0; }
 .energy-flow section { min-width: 0; }
 .energy-flow :is(h4, p, dl, dd) { margin: 0; }
@@ -237,5 +237,6 @@ export default {
 
 .energy-flow .ef-alert { margin-bottom: 14px; padding: 8px 12px; border-radius: 8px; font-size: 0.9rem; color: inherit; background: color-mix(in srgb, var(--alert) 14%, transparent); }
 .energy-flow footer { margin-top: 18px; }
-@media (prefers-reduced-motion: reduce) { .energy-flow * { transition: none !important; } }
+@container (max-width: 559px) { .energy-flow footer { min-height: 3em; } } /* the origin of the values takes two lines there */
+@media (prefers-reduced-motion: reduce) { .energy-flow * { transition: none !important; animation: none !important; } }
 </style>

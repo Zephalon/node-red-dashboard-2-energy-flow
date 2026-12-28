@@ -8,6 +8,7 @@ A card that shows where the power of your home comes from right now and where it
 - Calculates the consumption of the home, self-sufficiency and the time until the battery is full or empty
 - Warns when readings are outdated, shows error messages of the battery
 - Names the origin of each value, if you mix sources such as Modbus and a cloud
+- Keeps its layout while loading: every part is there from the start and fills up with the first readings
 - From phone to wall display, light and dark themes, English and German (language of the browser)
 
 ## Installation
@@ -33,7 +34,7 @@ Send an object as `msg.payload`. Everything is optional.
   "status": "Connected",
   "temperature": 24,
   "cycles": 188,
-  "heating": { "power": 798, "status": "Hot water", "updated": "2026-06-01T11:52:00Z", "home": 1450 },
+  "heating": { "power": 798, "status": "Hot water", "updated": "2026-06-01T11:52:00Z" },
   "errors": [],
   "updated": "2026-06-01T12:00:00Z",
   "sources": { "solar": "Cloud", "battery": "Modbus", "grid": "Modbus" }
@@ -48,7 +49,7 @@ Send an object as `msg.payload`. Everything is optional.
 | `soc` | State of charge in % |
 | `status`, `errors` | Text next to the battery, list of warnings |
 | `temperature`, `cycles` | °C and number of charging cycles |
-| `heating` | Optional block below the battery: `power` in W, `status` as text and `updated`, if it is older than the rest. Part of the consumption of the home, so it is not a band of its own; the card shows its share. Send `home` along, the consumption in W at the time of `updated`, if the power is older than the rest |
+| `heating` | Heat pump, optional block below the battery: `power` in W, `status` as text and `updated`, if it is older than the rest. Part of the consumption of the home, so it is not a band of its own |
 | `updated` | Time of the readings (ISO 8601), default: arrival of the message |
 | `sources` | Origin per value |
 
@@ -62,6 +63,7 @@ Try it with *Import → Examples → node-red-dashboard-2-energy-flow*.
 | --- | --- |
 | Battery | Usable capacity in kWh, needed for the time until full or empty |
 | Full width | Power that fills a whole column, 5000 W by default. More power widens the scale |
+| Smallest flow | Flows with less power are not drawn, 100 W by default. The numbers still show them |
 | Outdated | Minutes without new readings until the card warns |
 
 ### Colours

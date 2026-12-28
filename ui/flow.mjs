@@ -30,6 +30,14 @@ export function balance ({ solar, battery, grid }) {
   return { supply, use, links, selfSufficiency: use.house > 0 ? 1 - imported / use.house : null }
 }
 
+/** Only what the diagram shows: links below the minimum are left out, on both sides, so that bars and ribbons still match */
+export function visible ({ supply, use, links }, minimum) {
+  const shown = links.filter(({ value }) => value >= minimum)
+  const sums = (side, end) => Object.fromEntries(Object.keys(side).map(key =>
+    [key, shown.filter(link => link[end] === key).reduce((sum, { value }) => sum + value, 0)]))
+  return { supply: sums(supply, 'from'), use: sums(use, 'to'), links: shown }
+}
+
 const GAP = 5 // % of the width between two columns
 
 /** Power that fills a whole column, the same for both sides so that widths can be compared */
